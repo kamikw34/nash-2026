@@ -94,18 +94,18 @@ document.querySelectorAll('.r').forEach(e=>io.observe(e));
 addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%';let bg;document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.5)bg=s.dataset.bg});document.body.style.background=bg},{passive:true});
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
-const VOL=18,FADE=2500;
+const VOL=18,FADE=3000;
 const AT=[138,47,50,96]; // с какой секунды начинать каждый mp3 (припев)
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
-// четыре части, одна часть — одна песня: начало, весна и лето, осень и зима, итоги и финал
-const PLAN=[0,0,0,0,0,0, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2,2,2,2];
+// одна песня на три месяца: начало и январь-март, апрель-июнь, июль-сентябрь, октябрь-декабрь и итоги
+const PLAN=[0,0,0,0,0,0,0, 3,3,3, 1,1,1, 2,2,2,2,2,2,2,2,2,2,2,2,2,2];
 const secs=[...document.querySelectorAll('section')];
 const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div><i></i></div>').join('')+'</div><div id="now"></div><button>♪ Загружаю музыку…</button>';document.body.append(dj);
 const gate=document.createElement('div');gate.id='gate';gate.innerHTML='<p>Наш 2026</p><span>коснись экрана</span>';
 const btn=dj.querySelector('button'),now=dj.querySelector('#now'),boxes=[...dj.querySelectorAll('#vids>div')];
 const P=[],timers=[],level=[0,0,0,0,0];let cur=PLAN[0],paused=false,pinned=false,wait;
 const playing=()=>P[cur]&&P[cur].ready&&P[cur].getPlayerState()===1;
-const fade=(i,to,done)=>{clearInterval(timers[i]);const from=level[i],t0=Date.now();timers[i]=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/FADE);level[i]=from+(to-from)*Math.sin(k*Math.PI/2);P[i].setVolume(Math.round(level[i]));if(k==1){clearInterval(timers[i]);done&&done()}},100)};
+const fade=(i,to,done)=>{clearInterval(timers[i]);const from=level[i],t0=Date.now();timers[i]=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/FADE);const e=to>from?Math.sin(k*Math.PI/2):1-Math.cos(k*Math.PI/2);level[i]=from+(to-from)*e;P[i].setVolume(level[i]);if(k==1){clearInterval(timers[i]);done&&done()}},100)};
 // новая песня уже зазвучала: поднимаем её и одновременно уводим остальные, без тишины между ними
 const cross=()=>{fade(cur,VOL);P.forEach((p,i)=>{if(i!==cur&&p&&p.ready&&p.getPlayerState()===1)fade(i,0,()=>{cur!==i&&p.pauseVideo()})})};
 const show=()=>{now.textContent=TR[cur].n;boxes.forEach((b,k)=>b.classList.toggle('cur',k==cur));
@@ -120,7 +120,7 @@ const ungate=()=>gate.remove();
 // браузер может не пустить звук без касания: тогда первое же касание или клавиша включает музыку
 const wake=e=>{if(paused||dj.contains(e.target)||e.target.closest&&e.target.closest('.trk,.ext'))return;if(!playing())start();ungate()};
 addEventListener('click',wake);addEventListener('keydown',wake);
-btn.onclick=()=>{ungate();if(!paused&&playing()){paused=true;clearTimeout(wait);P.forEach((p,i)=>{clearInterval(timers[i]);p&&p.ready&&p.pauseVideo()});btn.textContent='▶ Играть';show()}else{paused=false;btn.textContent='❚❚ Пауза';show();start()}};
+btn.onclick=()=>{ungate();if(!paused&&playing()){paused=true;clearTimeout(wait);P.forEach((p,i)=>{clearInterval(timers[i]);if(p&&p.ready&&p.getPlayerState()===1)fade(i,0,()=>paused&&p.pauseVideo())});btn.textContent='▶ Играть';show()}else{paused=false;btn.textContent='❚❚ Пауза';show();start()}};
 document.querySelectorAll('.trk').forEach((a,i)=>a.querySelector('.go').onclick=()=>{ungate();pinned=true;clearTimeout(wait);if(i===cur&&!paused&&playing()){btn.onclick();return}play(i)});
 const state=(i,x)=>{if(x!==1)return;if(i!==cur||paused){if(paused)P[i].pauseVideo();return}btn.textContent='❚❚ Пауза';ungate();cross()};
 const ready=i=>{P[i].ready=true;if(i!==cur)return;dj.classList.add('live');btn.textContent='❚❚ Пауза';show();start();setTimeout(()=>{if(!playing()&&!paused){btn.textContent='▶ Играть';document.body.append(gate)}},1800)};
@@ -130,7 +130,13 @@ const youtube=()=>{if(location.protocol=='file:'){dj.remove();return}
 // если рядом лежит папка music с 1.mp3 ... 5.mp3, играем их: без окошка, только звук
 const load=(i,dir)=>new Promise((ok,no)=>{const a=new Audio();a.loop=true;a.preload='auto';a.onloadedmetadata=()=>ok(a);a.onerror=no;a.src=`${dir}${i+1}.mp3#t=${AT[i]}`});
 const files=()=>Promise.all(TR.map((t,i)=>load(i,'').catch(()=>load(i,'music/'))));
-files().then(list=>{dj.classList.add('files');list.forEach((a,i)=>{P[i]={setVolume:v=>a.volume=v/100,unMute(){},getPlayerState:()=>a.paused?2:1,playVideo:()=>{a.play().catch(()=>{})},pauseVideo:()=>a.pause()};a.onplaying=()=>{if(!a.cued){a.cued=true;if(a.currentTime<AT[i]-1)a.currentTime=AT[i]}state(i,1)}});
+files().then(list=>{dj.classList.add('files');
+ // iPhone не даёт менять громкость плеера, поэтому громкость идёт через Web Audio (с диска, file://, он не работает)
+ const AC=location.protocol!='file:'&&(window.AudioContext||window.webkitAudioContext),ctx=AC?new AC():null;
+ if(navigator.audioSession)navigator.audioSession.type='playback';
+ const on=()=>!ctx||ctx.state==='running';
+ list.forEach((a,i)=>{let gain;if(ctx){const g=ctx.createGain();g.gain.value=0;ctx.createMediaElementSource(a).connect(g);g.connect(ctx.destination);gain=g.gain}
+ P[i]={setVolume:v=>{if(gain)gain.value=v/100;else a.volume=v/100},unMute(){},getPlayerState:()=>a.paused||!on()?2:1,playVideo:()=>{Promise.all([ctx&&ctx.resume(),a.play()]).then(()=>{if(on())state(i,1)}).catch(()=>{})},pauseVideo:()=>a.pause()};a.onplaying=()=>{if(!a.cued){a.cued=true;if(a.currentTime<AT[i]-1)a.currentTime=AT[i]}if(on())state(i,1)}});
  // телефон разрешает звук только после касания: этим же касанием открываем остальные песни
  let open=false;addEventListener('click',()=>{if(open)return;open=true;list.forEach((a,i)=>{if(i===cur)return;a.muted=true;a.play().then(()=>{if(i!==cur||paused)a.pause();a.muted=false}).catch(()=>{a.muted=false;open=false})})},true);list.forEach((a,i)=>ready(i))},youtube);
 </script></body></html>
