@@ -96,7 +96,7 @@ addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrol
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
 const VOL=18,FADE=5000;
-const AT=[138,0,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
+const AT=[138,47,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
 // пять больших кусков, каждая песня один раз: начало, весна, осень, цифры, финал
 const PLAN=[4,4,4,4,4,4, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2, 0,0,0];
