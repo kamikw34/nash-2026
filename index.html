@@ -26,7 +26,9 @@ ol{list-style:none;counter-reset:n}li{counter-increment:n;display:grid;grid-temp
 .emo{font-size:clamp(48px,15vw,72px)}
 .card{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.card div{border:2px solid currentColor;border-radius:16px;padding:14px;font-size:13px;font-weight:600}.card b{display:block;font-size:26px;line-height:1.2}
 .btn{font:800 16px Manrope,sans-serif;background:var(--f);color:var(--c);border:0;border-radius:40px;padding:16px;margin-top:18px;cursor:pointer}
-.trk{display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none;padding:16px 0;border-bottom:1px solid #ffffff1f}.trk>b{flex:none;width:48px;height:48px;border-radius:50%;background:var(--y);color:#2b0d16;display:grid;place-items:center}.trk strong{display:block;font:700 24px/1.15 var(--s)}.trk small{display:block;color:var(--mut)}
+.trk{display:flex;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid #ffffff1f}.trk>.go{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--y);color:#2b0d16;cursor:pointer;font-size:16px}.trk>span{flex:1;min-width:0}.trk strong{display:block;font:700 24px/1.15 var(--s)}.trk small{display:block;color:var(--mut)}.trk.cur strong{color:var(--y)}
+.ext{flex:none;color:var(--a);font-weight:800;font-size:12px;text-decoration:none;border:1px solid #ffffff33;border-radius:30px;padding:7px 11px}
+#gate{position:fixed;inset:0;z-index:8;background:#140d12d9;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}#gate p{font:italic 500 56px var(--s);color:var(--y)}#gate span{color:var(--mut);letter-spacing:.2em;text-transform:uppercase;font-size:12px;font-weight:800}
 #dj{position:fixed;right:12px;bottom:12px;z-index:9;width:224px;background:#140d12ee;border:1px solid #ffffff2b;border-radius:18px;padding:12px;color:#f6ece4;box-shadow:0 10px 40px #0007}
 #dj button{width:100%;font:800 14px Manrope,sans-serif;border:0;border-radius:30px;padding:12px;background:var(--y);color:#2b0d16;cursor:pointer}
 #vids{position:relative;height:0;overflow:hidden;border-radius:10px;transition:height .6s}#dj.live #vids{height:200px;margin-bottom:8px}
@@ -79,7 +81,7 @@ add(`<p class="k r">Из того, что вы кидали друг другу<
 ['Снова вместе','5sta Family','Юля, 19 января. И сразу спросила: «про нас?»','uE0MRqUqzro'],
 ['Нас догонит любовь','Порнофильмы','Юля, 27 января','fB_d99Z5RTI'],
 ['Вона («Так у світі повелося»)','Тарас Чубай і Плач Єремії','Артур, 12 января','EaQEnpYoA2U'],
-['Blue Moon','Elvis Presley','Артур, 17 февраля','_19Uy1E6TSM']].map(t=>`<a class="trk r" data-v="${t[3]}" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${t[3]}"><b>▶</b><span><strong>${t[0]}</strong>${t[1]}<small>${t[2]}</small></span></a>`).join('')}`,'','#1f0e18');
+['Blue Moon','Elvis Presley','Артур, 17 февраля','_19Uy1E6TSM']].map(t=>`<div class="trk r" data-v="${t[3]}"><button class="go" aria-label="Включить ${t[0]}">▶</button><span><strong>${t[0]}</strong>${t[1]}<small>${t[2]}</small></span><a class="ext" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${t[3]}">YouTube ↗</a></div>`).join('')}`,'','#1f0e18');
 add(`<p class="k r">Дальше 2027</p><p class="q r">«Я счастлива, что мы нашли друг друга»</p><p class="mut r">Юля, 12 августа</p><p class="q r" style="margin-top:8vh;color:var(--a)">«Спасибо тебе за то что ты есть»</p><p class="mut r">Артур, 29 сентября</p>`,'hero','#1b0e17');
 document.getElementById('save').onclick=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');x.fillStyle='#d7ff3f';x.fillRect(0,0,1080,1920);x.fillStyle=x.strokeStyle='#17121f';x.lineWidth=5;
 x.font='800 84px Manrope,sans-serif';x.fillText('Артур и Юля',80,230);x.font='800 180px Manrope,sans-serif';x.fillText('2026',80,420);
@@ -92,26 +94,34 @@ document.querySelectorAll('.r').forEach(e=>io.observe(e));
 addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%';let bg;document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.5)bg=s.dataset.bg});document.body.style.background=bg},{passive:true});
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
+const VOL=30;
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
 const PLAN=[4,4,4,2, 3,0,0,4,4,2,2,2,1,0,3,3, 1,1, 2,2,2,2,2,2,2, null,0];
 const secs=[...document.querySelectorAll('section')];
-const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div></div>').join('')+'</div><div id="now"></div><button>♪ Включить музыку</button>';document.body.append(dj);
+const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div><i></i></div>').join('')+'</div><div id="now"></div><button>♪ Загружаю музыку…</button>';document.body.append(dj);
+const gate=document.createElement('div');gate.id='gate';gate.innerHTML='<p>Наш 2026</p><span>коснись экрана</span>';
 const btn=dj.querySelector('button'),now=dj.querySelector('#now'),boxes=[...dj.querySelectorAll('#vids>div')];
-const P=[],timers=[];let cur=null,on=false,pinned=false,wait;
-const fade=(i,to,done)=>{const p=P[i];clearInterval(timers[i]);let v=p.getVolume();timers[i]=setInterval(()=>{v+=to>v?4:-4;if(Math.abs(v-to)<4)v=to;p.setVolume(v);if(v==to){clearInterval(timers[i]);done&&done()}},100)};
-const play=i=>{if(!on||i==null||i===cur)return;const old=cur;cur=i;now.textContent=TR[i].n;boxes.forEach((b,k)=>b.classList.toggle('cur',k==i));
- if(old!=null&&P[old]&&P[old].pauseVideo)fade(old,0,()=>{cur!==old&&P[old].pauseVideo()});
- const start=()=>{if(cur!==i||!on)return;P[i].unMute();P[i].setVolume(0);P[i].playVideo();fade(i,80)};
- if(P[i]){P[i].ready&&start();return}
- const el=document.createElement('div');boxes[i].append(el);
- P[i]=new YT.Player(el,{width:200,height:200,videoId:TR[i].v,playerVars:{playsinline:1,rel:0,loop:1,playlist:TR[i].v},events:{onReady:()=>{P[i].ready=true;start()},onError:()=>{now.textContent=TR[i].n+': плеер не открылся, нажми на песню в плейлисте'}}})};
+const P=[],timers=[];let cur=PLAN[0],paused=false,pinned=false,wait;
+const playing=()=>P[cur]&&P[cur].ready&&P[cur].getPlayerState()===1;
+const fade=(i,to,done)=>{const p=P[i];clearInterval(timers[i]);let v=p.getVolume();timers[i]=setInterval(()=>{v=to>v?Math.min(to,v+2):Math.max(to,v-2);p.setVolume(v);if(v==to){clearInterval(timers[i]);done&&done()}},130)};
+const show=()=>{now.textContent=TR[cur].n;boxes.forEach((b,k)=>b.classList.toggle('cur',k==cur));
+ document.querySelectorAll('.trk').forEach((a,k)=>a.classList.toggle('cur',k==cur&&!paused))};
+const start=()=>{const p=P[cur];if(!p||!p.ready||paused)return;p.unMute();p.setVolume(0);p.playVideo();fade(cur,VOL)};
+const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;const old=cur;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';
+ if(old!==i&&P[old]&&P[old].ready)fade(old,0,()=>{cur!==old&&P[old].pauseVideo()});start()};
 const here=()=>{let k=0;secs.forEach((s,n)=>{if(s.getBoundingClientRect().top<innerHeight*.5)k=n});return k};
-const follow=()=>{if(!on||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),700)};
-addEventListener('scroll',()=>{if(pinned&&here()!==25)pinned=false;follow()},{passive:true});
-const turnOn=i=>{if(location.protocol=='file:'){now.style.display='block';now.textContent='Музыка играет, когда сайт открыт по ссылке';return false}
- const go=()=>{on=true;dj.classList.add('live');btn.textContent='❚❚ Выключить музыку';play(i??PLAN[here()]??0)};
- if(window.YT&&YT.Player){go();return true}
- btn.textContent='Загружаю…';window.onYouTubeIframeAPIReady=go;const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>btn.textContent='Нет интернета, попробуй ещё';document.head.append(t);return true};
-btn.onclick=()=>{if(!on){turnOn();return}on=false;clearTimeout(wait);P.forEach((p,i)=>{clearInterval(timers[i]);p&&p.ready&&p.pauseVideo()});cur=null;dj.classList.remove('live');btn.textContent='♪ Включить музыку'};
-document.querySelectorAll('.trk').forEach((a,i)=>a.onclick=e=>{if(location.protocol=='file:')return;e.preventDefault();pinned=true;clearTimeout(wait);on?play(i):turnOn(i)});
+addEventListener('scroll',()=>{if(pinned&&here()<25)pinned=false;if(paused||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),600)},{passive:true});
+const ungate=()=>gate.remove();
+// браузер может не пустить звук без касания: тогда первое же касание или клавиша включает музыку
+const wake=e=>{if(paused||dj.contains(e.target)||e.target.closest&&e.target.closest('.trk,.ext'))return;if(!playing())start();ungate()};
+addEventListener('click',wake);addEventListener('keydown',wake);
+btn.onclick=()=>{ungate();if(!paused&&playing()){paused=true;clearTimeout(wait);P.forEach((p,i)=>{clearInterval(timers[i]);p&&p.ready&&p.pauseVideo()});btn.textContent='▶ Играть';show()}else{paused=false;btn.textContent='❚❚ Пауза';show();start()}};
+document.querySelectorAll('.trk').forEach((a,i)=>a.querySelector('.go').onclick=()=>{ungate();pinned=true;clearTimeout(wait);if(i===cur&&!paused&&playing()){btn.onclick();return}play(i)});
+if(location.protocol!='file:'){
+ window.onYouTubeIframeAPIReady=()=>{let left=TR.length;TR.forEach((t,i)=>{P[i]=new YT.Player(boxes[i].firstChild,{width:200,height:200,videoId:t.v,playerVars:{playsinline:1,rel:0,loop:1,playlist:t.v},events:{
+  onReady:()=>{P[i].ready=true;if(i===cur){dj.classList.add('live');btn.textContent='❚❚ Пауза';show();start();setTimeout(()=>{if(!playing()&&!paused){btn.textContent='▶ Играть';document.body.append(gate)}},1800)}},
+  onStateChange:e=>{if(e.data===1&&i===cur){btn.textContent='❚❚ Пауза';ungate()}},
+  onError:()=>{if(i===cur)now.textContent=t.n+': плеер не открылся, есть ссылка в плейлисте'}}})})};
+ const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>btn.textContent='Музыка не загрузилась';document.head.append(t)}
+else{dj.remove()}
 </script></body></html>
