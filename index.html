@@ -128,7 +128,9 @@ const youtube=()=>{if(location.protocol=='file:'){dj.remove();return}
  window.onYouTubeIframeAPIReady=()=>TR.forEach((t,i)=>{P[i]=new YT.Player(boxes[i].firstChild,{width:200,height:200,videoId:t.v,playerVars:{start:AT[i],playsinline:1,rel:0,loop:1,playlist:t.v},events:{onReady:()=>ready(i),onStateChange:e=>state(i,e.data),onError:()=>{if(i===cur)now.textContent=t.n+': плеер не открылся, есть ссылка в плейлисте'}}})});
  const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>btn.textContent='Музыка не загрузилась';document.head.append(t)};
 // если рядом лежит папка music с 1.mp3 ... 5.mp3, играем их: без окошка, только звук
-const load=(i,dir)=>new Promise((ok,no)=>{const a=new Audio();a.loop=true;a.preload='auto';a.onloadedmetadata=()=>{a.currentTime=AT[i];ok(a)};a.onerror=no;a.src=`${dir}${i+1}.mp3`});
+const load=(i,dir)=>new Promise((ok,no)=>{const a=new Audio();a.loop=true;a.preload='auto';a.onloadedmetadata=()=>ok(a);a.onerror=no;a.src=`${dir}${i+1}.mp3#t=${AT[i]}`});
 const files=()=>Promise.all(TR.map((t,i)=>load(i,'').catch(()=>load(i,'music/'))));
-files().then(list=>{dj.classList.add('files');list.forEach((a,i)=>{P[i]={setVolume:v=>a.volume=v/100,unMute(){},getPlayerState:()=>a.paused?2:1,playVideo:()=>{a.play().catch(()=>{})},pauseVideo:()=>a.pause()};a.onplaying=()=>state(i,1)});list.forEach((a,i)=>ready(i))},youtube);
+files().then(list=>{dj.classList.add('files');list.forEach((a,i)=>{P[i]={setVolume:v=>a.volume=v/100,unMute(){},getPlayerState:()=>a.paused?2:1,playVideo:()=>{a.play().catch(()=>{})},pauseVideo:()=>a.pause()};a.onplaying=()=>{if(!a.cued){a.cued=true;if(a.currentTime<AT[i]-1)a.currentTime=AT[i]}state(i,1)}});
+ // телефон разрешает звук только после касания: этим же касанием открываем остальные песни
+ let open=false;addEventListener('click',()=>{if(open)return;open=true;list.forEach((a,i)=>{if(i===cur)return;a.muted=true;a.play().then(()=>{if(i!==cur||paused)a.pause();a.muted=false}).catch(()=>{a.muted=false;open=false})})},true);list.forEach((a,i)=>ready(i))},youtube);
 </script></body></html>
