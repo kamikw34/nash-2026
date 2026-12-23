@@ -100,7 +100,6 @@ const AT=[138,60,50,96,0]; // с какой секунды начинать ка
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
 // пять больших кусков, каждая песня один раз: начало, весна, осень, цифры, финал
 const PLAN=[4,4,4,4,4,4, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2, 0,0,0];
-const ORDER=[4,3,1,2,0],HOLD=45000; // вперёд по порядку и не раньше чем через 45 секунд
 const secs=[...document.querySelectorAll('section')];
 const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div><i></i></div>').join('')+'</div><div id="now"></div><button>♪ Загружаю музыку…</button>';document.body.append(dj);
 const gate=document.createElement('div');gate.id='gate';gate.innerHTML='<p>Наш 2026</p><span>коснись экрана</span>';
@@ -113,12 +112,10 @@ const cross=()=>{fade(cur,VOL);P.forEach((p,i)=>{if(i!==cur&&p&&p.ready&&p.getPl
 const show=()=>{now.textContent=TR[cur].n;boxes.forEach((b,k)=>b.classList.toggle('cur',k==cur));
  document.querySelectorAll('.trk').forEach((a,k)=>a.classList.toggle('cur',k==cur&&!paused))};
 const start=()=>{const p=P[cur];if(!p||!p.ready||paused)return;p.unMute();if(p.getPlayerState()===1){cross();return}level[cur]=0;p.setVolume(0);p.playVideo()};
-const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';start();setTimeout(()=>follow(),1000)};
+const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';start()};
 const here=()=>{let k=0;secs.forEach((s,n)=>{if(s.getBoundingClientRect().top<innerHeight*.5)k=n});return k};
-let since=Date.now();
-// по прокрутке песни идут только вперёд; при возврате наверх музыка не скачет
-const follow=()=>{if(paused||pinned)return;const want=PLAN[here()],at=ORDER.indexOf(cur);if(ORDER.indexOf(want)<=at)return;
- const left=HOLD-(Date.now()-since);clearTimeout(wait);wait=setTimeout(()=>{if(left>0){follow();return}since=Date.now();play(ORDER[at+1])},left>0?left:600)};
+// новая тема на экране — плавно включается её песня, в обе стороны
+const follow=()=>{if(paused||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),500)};
 addEventListener('scroll',()=>{if(pinned&&here()<24)pinned=false;follow()},{passive:true});
 const ungate=()=>gate.remove();
 // браузер может не пустить звук без касания: тогда первое же касание или клавиша включает музыку
