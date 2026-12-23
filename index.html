@@ -79,7 +79,7 @@ const SUM=[['249 827','сообщений'],['357/357','дней подряд'],
 wr('#d7ff3f','#17121f',`<p class="k r">Артур и Юля, 2026</p><h2 class="r">Всё в одной карточке</h2><div class="card r">${SUM.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('')}</div><button class="btn r" id="save">Сохранить картинкой</button>`);
 add(`<p class="k r">Из того, что вы кидали друг другу</p><h2 class="r">Ваш романтичный плейлист</h2>${[
 ['My Heart, Your Hands','Dommin','Юля кидала трижды: 15 и 22 февраля, 26 октября','mpZ2ArrrMjk'],
-['Снова вместе','5sta Family','Юля, 19 января. И сразу спросила: «про нас?»','uE0MRqUqzro'],
+['Молодая семья','Порнофильмы','Юля, 17 сентября: «Мы молодая семья»','Pp99IChnr7c'],
 ['Нас догонит любовь','Порнофильмы','Юля, 27 января','fB_d99Z5RTI'],
 ['Вона («Так у світі повелося»)','Тарас Чубай і Плач Єремії','Артур, 12 января','EaQEnpYoA2U'],
 ['Blue Moon','Elvis Presley','Артур, 17 февраля','_19Uy1E6TSM']].map(t=>`<div class="trk r" data-v="${t[3]}"><button class="go" aria-label="Включить ${t[0]}">▶</button><span><strong>${t[0]}</strong>${t[1]}<small>${t[2]}</small></span><a class="ext" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${t[3]}">YouTube ↗</a></div>`).join('')}`,'','#1f0e18');
@@ -96,7 +96,7 @@ addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrol
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
 const VOL=18,FADE=5000;
-const AT=[138,60,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
+const AT=[138,0,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
 // пять больших кусков, каждая песня один раз: начало, весна, осень, цифры, финал
 const PLAN=[4,4,4,4,4,4, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2, 0,0,0];
