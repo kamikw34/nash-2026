@@ -96,9 +96,11 @@ addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrol
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
 const VOL=18,FADE=5000;
-const AT=[0,0,0,0,0]; // с какой секунды начинать каждый mp3 (припев)
+const AT=[138,60,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
-const PLAN=[4,4,4,2, 3,0,0,4,4,2,2,2,1,0,3,3, 1,1, 2,2,2,2,2,2,2, null,0];
+// пять больших кусков, каждая песня один раз: начало, весна, осень, цифры, финал
+const PLAN=[4,4,4,4,4,4, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2, 0,0,0];
+const ORDER=[4,3,1,2,0],HOLD=45000; // вперёд по порядку и не раньше чем через 45 секунд
 const secs=[...document.querySelectorAll('section')];
 const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div><i></i></div>').join('')+'</div><div id="now"></div><button>♪ Загружаю музыку…</button>';document.body.append(dj);
 const gate=document.createElement('div');gate.id='gate';gate.innerHTML='<p>Наш 2026</p><span>коснись экрана</span>';
@@ -111,9 +113,13 @@ const cross=()=>{fade(cur,VOL);P.forEach((p,i)=>{if(i!==cur&&p&&p.ready&&p.getPl
 const show=()=>{now.textContent=TR[cur].n;boxes.forEach((b,k)=>b.classList.toggle('cur',k==cur));
  document.querySelectorAll('.trk').forEach((a,k)=>a.classList.toggle('cur',k==cur&&!paused))};
 const start=()=>{const p=P[cur];if(!p||!p.ready||paused)return;p.unMute();if(p.getPlayerState()===1){cross();return}level[cur]=0;p.setVolume(0);p.playVideo()};
-const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';start()};
+const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';start();setTimeout(()=>follow(),1000)};
 const here=()=>{let k=0;secs.forEach((s,n)=>{if(s.getBoundingClientRect().top<innerHeight*.5)k=n});return k};
-addEventListener('scroll',()=>{if(pinned&&here()<25)pinned=false;if(paused||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),600)},{passive:true});
+let since=Date.now();
+// по прокрутке песни идут только вперёд; при возврате наверх музыка не скачет
+const follow=()=>{if(paused||pinned)return;const want=PLAN[here()],at=ORDER.indexOf(cur);if(ORDER.indexOf(want)<=at)return;
+ const left=HOLD-(Date.now()-since);clearTimeout(wait);wait=setTimeout(()=>{if(left>0){follow();return}since=Date.now();play(ORDER[at+1])},left>0?left:600)};
+addEventListener('scroll',()=>{if(pinned&&here()<24)pinned=false;follow()},{passive:true});
 const ungate=()=>gate.remove();
 // браузер может не пустить звук без касания: тогда первое же касание или клавиша включает музыку
 const wake=e=>{if(paused||dj.contains(e.target)||e.target.closest&&e.target.closest('.trk,.ext'))return;if(!playing())start();ungate()};
@@ -123,9 +129,10 @@ document.querySelectorAll('.trk').forEach((a,i)=>a.querySelector('.go').onclick=
 const state=(i,x)=>{if(x!==1)return;if(i!==cur||paused){if(paused)P[i].pauseVideo();return}btn.textContent='❚❚ Пауза';ungate();cross()};
 const ready=i=>{P[i].ready=true;if(i!==cur)return;dj.classList.add('live');btn.textContent='❚❚ Пауза';show();start();setTimeout(()=>{if(!playing()&&!paused){btn.textContent='▶ Играть';document.body.append(gate)}},1800)};
 const youtube=()=>{if(location.protocol=='file:'){dj.remove();return}
- window.onYouTubeIframeAPIReady=()=>TR.forEach((t,i)=>{P[i]=new YT.Player(boxes[i].firstChild,{width:200,height:200,videoId:t.v,playerVars:{playsinline:1,rel:0,loop:1,playlist:t.v},events:{onReady:()=>ready(i),onStateChange:e=>state(i,e.data),onError:()=>{if(i===cur)now.textContent=t.n+': плеер не открылся, есть ссылка в плейлисте'}}})});
+ window.onYouTubeIframeAPIReady=()=>TR.forEach((t,i)=>{P[i]=new YT.Player(boxes[i].firstChild,{width:200,height:200,videoId:t.v,playerVars:{start:AT[i],playsinline:1,rel:0,loop:1,playlist:t.v},events:{onReady:()=>ready(i),onStateChange:e=>state(i,e.data),onError:()=>{if(i===cur)now.textContent=t.n+': плеер не открылся, есть ссылка в плейлисте'}}})});
  const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';t.onerror=()=>btn.textContent='Музыка не загрузилась';document.head.append(t)};
 // если рядом лежит папка music с 1.mp3 ... 5.mp3, играем их: без окошка, только звук
-const files=()=>Promise.all(TR.map((t,i)=>new Promise((ok,no)=>{const a=new Audio();a.loop=true;a.preload='auto';a.onloadedmetadata=()=>{a.currentTime=AT[i];ok(a)};a.onerror=no;a.src=`music/${i+1}.mp3`})));
+const load=(i,dir)=>new Promise((ok,no)=>{const a=new Audio();a.loop=true;a.preload='auto';a.onloadedmetadata=()=>{a.currentTime=AT[i];ok(a)};a.onerror=no;a.src=`${dir}${i+1}.mp3`});
+const files=()=>Promise.all(TR.map((t,i)=>load(i,'').catch(()=>load(i,'music/'))));
 files().then(list=>{dj.classList.add('files');list.forEach((a,i)=>{P[i]={setVolume:v=>a.volume=v/100,unMute(){},getPlayerState:()=>a.paused?2:1,playVideo:()=>{a.play().catch(()=>{})},pauseVideo:()=>a.pause()};a.onplaying=()=>state(i,1)});list.forEach((a,i)=>ready(i))},youtube);
 </script></body></html>
