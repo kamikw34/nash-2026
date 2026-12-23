@@ -81,8 +81,7 @@ add(`<p class="k r">Из того, что вы кидали друг другу<
 ['My Heart, Your Hands','Dommin','Юля кидала трижды: 15 и 22 февраля, 26 октября','mpZ2ArrrMjk'],
 ['Молодая семья','Порнофильмы','Юля, 17 сентября: «Мы молодая семья»','Pp99IChnr7c'],
 ['Нас догонит любовь','Порнофильмы','Юля, 27 января','fB_d99Z5RTI'],
-['Вона («Так у світі повелося»)','Тарас Чубай і Плач Єремії','Артур, 12 января','EaQEnpYoA2U'],
-['Blue Moon','Elvis Presley','Артур, 17 февраля','_19Uy1E6TSM']].map(t=>`<div class="trk r" data-v="${t[3]}"><button class="go" aria-label="Включить ${t[0]}">▶</button><span><strong>${t[0]}</strong>${t[1]}<small>${t[2]}</small></span><a class="ext" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${t[3]}">YouTube ↗</a></div>`).join('')}`,'','#1f0e18');
+['Вона («Так у світі повелося»)','Тарас Чубай і Плач Єремії','Артур, 12 января','EaQEnpYoA2U']].map(t=>`<div class="trk r" data-v="${t[3]}"><button class="go" aria-label="Включить ${t[0]}">▶</button><span><strong>${t[0]}</strong>${t[1]}<small>${t[2]}</small></span><a class="ext" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${t[3]}">YouTube ↗</a></div>`).join('')}`,'','#1f0e18');
 add(`<p class="k r">Дальше 2027</p><p class="q r">«Я счастлива, что мы нашли друг друга»</p><p class="mut r">Юля, 12 августа</p><p class="q r" style="margin-top:8vh;color:var(--a)">«Спасибо тебе за то что ты есть»</p><p class="mut r">Артур, 29 сентября</p>`,'hero','#1b0e17');
 document.getElementById('save').onclick=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');x.fillStyle='#d7ff3f';x.fillRect(0,0,1080,1920);x.fillStyle=x.strokeStyle='#17121f';x.lineWidth=5;
 x.font='800 84px Manrope,sans-serif';x.fillText('Артур и Юля',80,230);x.font='800 180px Manrope,sans-serif';x.fillText('2026',80,420);
@@ -95,11 +94,11 @@ document.querySelectorAll('.r').forEach(e=>io.observe(e));
 addEventListener('scroll',()=>{document.getElementById('prog').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%';let bg;document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.5)bg=s.dataset.bg});document.body.style.background=bg},{passive:true});
 
 // саундтрек: у каждой части своя песня, номер = позиция в плейлисте
-const VOL=18,FADE=5000;
-const AT=[138,47,50,96,0]; // с какой секунды начинать каждый mp3 (припев)
+const VOL=18,FADE=2500;
+const AT=[138,47,50,96]; // с какой секунды начинать каждый mp3 (припев)
 const TR=[...document.querySelectorAll('.trk')].map(a=>({v:a.dataset.v,n:a.querySelector('strong').textContent}));
-// пять больших кусков, каждая песня один раз: начало, весна, осень, цифры, финал
-const PLAN=[4,4,4,4,4,4, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2, 0,0,0];
+// четыре части, одна часть — одна песня: начало, весна и лето, осень и зима, итоги и финал
+const PLAN=[0,0,0,0,0,0, 3,3,3,3,3, 1,1,1,1,1,1, 2,2,2,2,2,2,2,2,2,2];
 const secs=[...document.querySelectorAll('section')];
 const dj=document.createElement('div');dj.id='dj';dj.innerHTML='<div id="vids">'+TR.map(()=>'<div><i></i></div>').join('')+'</div><div id="now"></div><button>♪ Загружаю музыку…</button>';document.body.append(dj);
 const gate=document.createElement('div');gate.id='gate';gate.innerHTML='<p>Наш 2026</p><span>коснись экрана</span>';
@@ -115,7 +114,7 @@ const start=()=>{const p=P[cur];if(!p||!p.ready||paused)return;p.unMute();if(p.g
 const play=i=>{if(i==null||(i===cur&&!paused&&playing()))return;cur=i;paused=false;show();btn.textContent='❚❚ Пауза';start()};
 const here=()=>{let k=0;secs.forEach((s,n)=>{if(s.getBoundingClientRect().top<innerHeight*.5)k=n});return k};
 // новая тема на экране — плавно включается её песня, в обе стороны
-const follow=()=>{if(paused||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),500)};
+const follow=()=>{if(paused||pinned)return;clearTimeout(wait);wait=setTimeout(()=>play(PLAN[here()]),300)};
 addEventListener('scroll',()=>{if(pinned&&here()<24)pinned=false;follow()},{passive:true});
 const ungate=()=>gate.remove();
 // браузер может не пустить звук без касания: тогда первое же касание или клавиша включает музыку
